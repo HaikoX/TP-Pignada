@@ -74,11 +74,11 @@ def suivi():
     numero = request.args.get("numero", "")
     requete = (
         "SELECT numero, statut, ville, date_prevue::text "
-        "FROM livraisons WHERE numero = '" + numero + "'"
+        "FROM livraisons WHERE numero = %s"
     )
     try:
         with connexion_base() as base:
-            lignes = base.execute(requete).fetchall()
+            lignes = base.execute(requete, (numero,)).fetchall()
     except psycopg.Error as erreur:
         return jsonify(erreur=str(erreur).strip()), 500
     if not lignes:
@@ -179,6 +179,8 @@ def lien_bon(numero):
 @authentification_requise
 def admin_clients():
     """Liste complète des clients, réservée aux administrateurs."""
+    if g.utilisateur.get("role") != "admin":
+        return jsonify(erreur="Accès réservé aux administrateurs"), 403
     with connexion_base() as base:
         lignes = base.execute(
             "SELECT id, nom, adresse, ville, telephone, courriel FROM clients ORDER BY id"
