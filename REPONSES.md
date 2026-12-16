@@ -1,6 +1,6 @@
-# TP 2 : sécurité des données et des applications — Réponses
+# TP 2 : sécurité des données et des applications - Réponses
 
-Dépôt : `TP-Pignada-NomPrenom` — application Pignada Logistique (version d'entraînement, données fictives).
+Dépôt : `TP-Pignada` - application Pignada Logistique (version d'entraînement, données fictives).
 
 ---
 
