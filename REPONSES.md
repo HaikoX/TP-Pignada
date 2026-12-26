@@ -192,8 +192,8 @@ Commande : `trivy image pignada-api:1.0` (image construite sur `python:3.11-alpi
 
 | Cible | CRITICAL | HIGH | MEDIUM | LOW | Total |
 |---|---|---|---|---|---|
-| Système (alpine 3.18.x) | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
-| Bibliothèques Python (python-pkg) | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER | À COMPLÉTER |
+| Système (alpine 3.18.6, 38 paquets) | 3 | 8 | 15 | 12 | 38 |
+| Bibliothèques Python (python-pkg) | 0 | 3 | 6 | 2 | 11 |
 
 ### L'avertissement « This OS version is no longer supported by the distribution »
 
@@ -211,17 +211,16 @@ La seule correction durable est de changer d'image de base pour une version main
 
 | CVE | Composant touché | Score CVSS de la NVD | Vecteur CVSS | Version corrigée | Le composant est-il utilisé par l'API de Pignada ? | Priorité retenue |
 |---|---|---|---|---|---|---|
-| CVE-2024-5535 (CRITICAL dans Trivy) | OpenSSL (`libssl3`, `libcrypto3`), fonction `SSL_select_next_proto` | 9.1 CRITICAL (score CISA-ADP, seul score v3.1 affiché par la NVD) | `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:H` | OpenSSL 3.1.7 / 3.0.15 / 3.2.3 / 3.3.2 en amont (version du paquet Alpine : colonne *Fixed Version* de Trivy) | Bibliothèque présente et chargée par Python (`ssl`), mais l'API ne fait pas de TLS : le TLS est terminé par Nginx dans un autre conteneur, et la fonction vulnérable (sélection NPN/ALPN) n'est pas utilisée | Moyenne : corrigée par le changement d'image (ex. 7), sans urgence d'exploitation |
+| CVE-2024-45492 (CRITICAL dans Trivy) | libexpat 2.6.2-r0 (analyseur XML), fonction `nextScaffoldPart` | 9.8 CRITICAL (NVD) ; 7.3 HIGH (CISA-ADP) | `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (NVD) | libexpat 2.6.3 (paquet Alpine 2.6.3-r0) | Oui : Python l'utilise pour lire du XML (`xml.etree`), et botocore s'en sert pour analyser les réponses XML du stockage S3. Mais le dépassement d'entier ne touche que les plateformes 32 bits, et l'image tourne en 64 bits (amd64) : la faille n'est pas exploitable ici | Moyenne : bibliothèque utilisée mais condition d'exploitation absente ; corrigée par le changement d'image (ex. 7) |
 | CVE-2024-6119 (HIGH, OpenSSL) | OpenSSL (`libssl3`, `libcrypto3`), vérification des noms d'un certificat (`otherName`) | 7.5 HIGH | `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H` (NVD) | OpenSSL 3.1.7 / 3.0.15 / 3.2.3 / 3.3.2 en amont | Touche les clients TLS qui vérifient le nom du serveur. L'API parle en HTTP clair au stockage (`http://stockage:8333`) et à la base : chemin vulnérable non atteint aujourd'hui. Il le deviendrait si l'API passait en HTTPS vers un S3 réel, ce qui est prévu pour Pignada | Moyenne, à surveiller : corrigée par le changement d'image |
 | CVE-2024-6345 (bibliothèque Python) | `setuptools` (module `package_index`), injection de code dans les fonctions de téléchargement | 8.8 HIGH (score CNA huntr.dev, CVSS 3.0) | `CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H` | setuptools 70.0.0 | Non à l'exécution : `setuptools` n'est utilisé qu'à l'installation des paquets, jamais par Flask, gunicorn, boto3 ou psycopg, et l'API ne télécharge pas de paquets à partir de données utilisateur | Basse : mise à jour lors du changement d'image (ou `pip install -U setuptools`), sans urgence |
 
-> Le tableau ci-dessus utilise trois CVE caractéristiques de `python:3.11-alpine3.18`. Si votre propre résultat de Trivy en affiche d'autres, gardez le raisonnement et remplacez les lignes.
 
 ### Écart entre la gravité affichée par Trivy et le score de la NVD
 
-- **CVE-2024-5535** : la NVD affiche 9.1 (CRITICAL), un score calculé par la CISA (ADP), alors qu'OpenSSL, l'éditeur, la classe en gravité *Low*. Pour l'éditeur, la faille exige une erreur de configuration ou de programmation de l'application et n'est pas contrôlable par un attaquant. Le score de base de la NVD retient le pire cas théorique (attaque réseau, sans privilège ni interaction, impact élevé sur la confidentialité et la disponibilité), sans tenir compte de cette condition préalable. Trivy affiche **À COMPLÉTER** : il privilégie la gravité donnée par la distribution ou l'éditeur quand elle existe, et retombe sinon sur la NVD ou une autre source. D'où des écarts possibles avec la NVD.
-- **CVE-2024-6119** : la NVD et la CNA donnent toutes deux 7.5, mais avec des impacts différents (disponibilité pour la NVD, confidentialité pour la CNA). OpenSSL la classe *Moderate*. Trivy affiche **À COMPLÉTER**.
-- **CVE-2024-6345** : le score 8.8 vient de la CNA (huntr.dev). Le niveau de Trivy (**À COMPLÉTER**) provient en général de la base GitHub Advisory pour les paquets Python, qui peut retenir un autre score.
+- **CVE-2024-45492** : Trivy affiche CRITICAL, comme le score principal de la NVD (9.8), qui retient le pire cas : attaque réseau, sans privilège ni interaction, impact élevé partout. La CISA (ADP) la note seulement 7.3 (HIGH), avec un impact faible. Aucun de ces scores de base ne tient compte du fait que la faille n'existe que sur les plateformes 32 bits.
+- **CVE-2024-6119** : la NVD et la CNA donnent toutes deux 7.5, mais avec des impacts différents (disponibilité pour la NVD, confidentialité pour la CNA). OpenSSL la classe *Moderate*. Trivy affiche HIGH : il reprend le score de la NVD, faute de gravité donnée par Alpine.
+- **CVE-2024-6345** : le score 8.8 vient de la CNA (huntr.dev). Trivy affiche HIGH ; ce niveau provient en général de la base GitHub Advisory pour les paquets Python, qui peut retenir un autre score.
 
 En résumé, un même identifiant CVE peut avoir plusieurs scores selon la source (NVD, CNA, éditeur, distribution), et chaque outil a sa propre règle de priorité entre ces sources.
 
@@ -229,13 +228,13 @@ En résumé, un même identifiant CVE peut avoir plusieurs scores selon la sourc
 
 Le score CVSS de base mesure la gravité **intrinsèque** d'une vulnérabilité, sans connaître le système où elle se trouve. Le support rappelle qu'il faut l'ajuster avec les **critères d'environnement et de contexte** :
 
-- **Le composant est-il réellement utilisé, et le code vulnérable est-il atteignable ?** CVE-2024-5535 vaut 9.1, mais l'API ne fait pas de TLS et n'appelle pas la fonction en cause. Son risque réel chez Pignada est faible.
+- **Le composant est-il réellement utilisé, et le code vulnérable est-il atteignable ?** CVE-2024-45492 vaut 9.8, et libexpat est bien chargée par l'API, mais le défaut ne se déclenche que sur 32 bits : sur l'image 64 bits de Pignada, son risque réel est faible.
 - **Exposition** : l'API n'est joignable qu'à travers le proxy. La base et le stockage ne sont pas exposés directement. Un composant exposé sur Internet passe avant un composant interne.
 - **Valeur des données et des fonctions touchées** : une faille plus faible sur un composant qui protège les données personnelles (Nginx en frontal, l'authentification de l'API) peut passer avant.
 - **Mesures compensatoires existantes** : cloisonnement réseau, absence de droits, etc.
 - **Exploitation constatée** : une CVE moins bien notée mais activement exploitée (catalogue KEV de la CISA, score EPSS élevé) passe avant une CVE théorique.
 
-Une vulnérabilité notée 7.5 dans un composant exposé et utilisé peut donc être plus prioritaire chez Pignada qu'une vulnérabilité notée 9.1 dans un code jamais exécuté.
+Une vulnérabilité notée 7.5 dans un composant exposé et utilisé peut donc être plus prioritaire chez Pignada qu'une vulnérabilité notée 9.8 dont la condition d'exploitation est absente.
 
 ---
 
@@ -247,21 +246,21 @@ Une vulnérabilité notée 7.5 dans un composant exposé et utilisé peut donc �
 
 - Composant : image de base de l'API, dans `api/Dockerfile`.
 - Avant : `FROM python:3.11-alpine3.18` (Python 3.11, Alpine 3.18 en fin de vie, OpenSSL 3.1.x).
-- Après : `FROM python:3.14-alpine` (Python 3.14, Alpine maintenue, version exacte relevée avec `docker run --rm pignada-api:1.0 cat /etc/alpine-release` : **À COMPLÉTER**).
+- Après : `FROM python:3.14-alpine` (Python 3.14, Alpine 3.25.1, toujours maintenue ; version relevée avec `docker run --rm pignada-api:1.0 cat /etc/alpine-release`).
 - Les bibliothèques de `requirements.txt` sont inchangées. Seules la base système et les outils Python embarqués (`pip`, `setuptools`) changent.
 
 **Pourquoi le correctif était nécessaire**
 
 - Alpine 3.18 n'est plus maintenue : aucune de ses vulnérabilités ne sera plus corrigée.
-- Vulnérabilités les plus graves : CVE-2024-5535 (OpenSSL, NVD 9.1), CVE-2024-6119 (OpenSSL, 7.5), CVE-2024-6345 (setuptools, 8.8), plus **À COMPLÉTER** selon le scan (autres CRITICAL et HIGH relevés à l'exercice 5).
+- Vulnérabilités les plus graves : 3 CRITICAL (CVE-2024-37371 dans krb5, CVE-2024-45491 et CVE-2024-45492 dans libexpat) et 11 HIGH, dont CVE-2024-6119 (OpenSSL), CVE-2025-26519 (musl), CVE-2024-6345 et CVE-2025-47273 (setuptools) et CVE-2026-24049 (wheel).
 - Presque toutes viennent de l'image de base. Corriger paquet par paquet serait impossible faute de correctifs publiés pour cette branche.
 
 **Vérification**
 
 | Cible | CRITICAL avant → après | HIGH avant → après | MEDIUM avant → après | LOW avant → après |
 |---|---|---|---|---|
-| Système | À COMPLÉTER → À COMPLÉTER | … → … | … → … | … → … |
-| Bibliothèques Python | À COMPLÉTER → À COMPLÉTER | … → … | … → … | … → … |
+| Système | 3 → 0 | 8 → 4 | 15 → 6 | 12 → 3 |
+| Bibliothèques Python | 0 → 0 | 3 → 1 | 6 → 1 | 2 → 1 |
 
 Tests fonctionnels réalisés après `docker compose up -d --build` :
 
@@ -272,8 +271,12 @@ Tests fonctionnels réalisés après `docker compose up -d --build` :
 
 **Vulnérabilités restantes**
 
-- Lesquelles : **À COMPLÉTER** (identifiant, composant, gravité, et s'il existe déjà une version corrigée).
-- Ce qu'on en fait :
+- Lesquelles : 16 lignes dans le rapport, mais seulement 5 CVE distinctes, car BusyBox est découpé en trois paquets (`busybox`, `busybox-binsh`, `ssl_client`) :
+  - BusyBox 1.38.0-r9 : CVE-2026-124747 (HIGH, corrigée en 1.38.0-r12), CVE-2026-38753 et CVE-2026-38755 (MEDIUM), CVE-2025-60876 (LOW) ;
+  - sqlite-libs 3.54.1-r0 : CVE-2026-119586 (HIGH, corrigée en 3.54.1-r1) ;
+  - setuptools 70.3.0 : CVE-2025-47273 (HIGH, corrigée en 78.1.1), CVE-2026-59890 (MEDIUM) et GHSA-xmj3-9gf7-h52w (LOW).
+  Aucune CRITICAL ne reste, et **toutes ont déjà une version corrigée** : l'image officielle `python:3.14-alpine` n'a simplement pas encore été reconstruite avec ces paquets. L'avertissement `This OS version is not on the EOL list` signifie seulement qu'Alpine 3.25 est trop récente pour figurer dans la liste de fin de vie de Trivy.
+- Ce qu'on en fait : puisque des correctifs existent, on les applique au prochain build en ajoutant au Dockerfile `RUN apk upgrade --no-cache && pip install --no-cache-dir --upgrade setuptools`, ou on attend la reconstruction de l'image officielle, puis on rescanne. BusyBox (shell et utilitaires) et setuptools (outil d'installation) ne sont pas utilisés par l'API à l'exécution, et SQLite non plus (l'API utilise PostgreSQL) : le risque résiduel est faible et peut être accepté le temps du prochain build. Plus généralement :
   - si une version corrigée existe, on met à jour le paquet (ou la bibliothèque dans `requirements.txt`) et on rescanne ;
   - si aucun correctif n'existe encore (*Status: affected*, pas de *Fixed Version*), on évalue l'exposition comme à l'exercice 6. Si le risque est faible, on accepte le risque de façon documentée (justification, porteur, date de réexamen), par exemple dans un `.trivyignore` commenté avec une date d'expiration, et on surveille la publication du correctif ;
   - les vulnérabilités LOW ou MEDIUM sur des composants non utilisés sont acceptées et réexaminées au prochain scan.

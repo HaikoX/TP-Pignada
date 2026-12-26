@@ -1,5 +1,5 @@
 # Image de l'API de suivi Pignada Logistique
-FROM python:3.11-alpine3.18
+FROM python:3.14-alpine
 
 WORKDIR /app
 
