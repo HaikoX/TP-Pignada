@@ -342,6 +342,6 @@ Avec `repokey`, la clé de chiffrement est stockée dans le dépôt, elle-même 
 
 | Notion | Exercice | Support et page |
 |---|---|---|
-| Pourquoi une même CVE a plusieurs scores CVSS (NVD, CNA, CISA-ADP, éditeur) et lequel Trivy retient | Ex. 6 | Support sécurité des applications, p. ? |
-| Ce que désigne chaque partie d'une suite TLS 1.3 et où se négocie l'échange de clés | Ex. 4 | Support sécurité des données, p. ? |
-| Différence entre RPO et RTO, et comment l'archivage des journaux PostgreSQL (WAL) réduit le RPO | Ex. 8 | Support sécurité des données, p. ? |
+| Pourquoi une même CVE a plusieurs scores CVSS (NVD, CNA, CISA-ADP, éditeur) et lequel Trivy retient | Ex. 6 | Support sécurité des applications|
+| Ce que désigne chaque partie d'une suite TLS 1.3 et où se négocie l'échange de clés | Ex. 4 | Support sécurité des données|
+| Différence entre RPO et RTO, et comment l'archivage des journaux PostgreSQL (WAL) réduit le RPO | Ex. 8 | Support sécurité des données|
