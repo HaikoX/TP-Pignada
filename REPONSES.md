@@ -150,8 +150,8 @@ En HTTPS sur le port 8443, la même connexion ne laisse apparaître ni le mot de
 
 Relevé dans le navigateur (icône à gauche de l'adresse, puis certificat) :
 
-- Autorité qui l'a signé : **À COMPLÉTER** (champ « Émis par »)
-- Validité : du **À COMPLÉTER** au **À COMPLÉTER**
+- Autorité qui l'a signé : **HARICA Qualified Web Authentication Certificates ECC** (organisation : Greek Universities Network – GUnet, Grèce). C'est une autorité qualifiée eIDAS : le certificat est un QWAC (certificat qualifié d'authentification de site web).
+- Validité : du **13 novembre 2026** au **31 mai 2027** (environ 200 jours)
 
 ### Quelle version de TLS a été négociée, et que désigne la suite de chiffrement ?
 
