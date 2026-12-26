@@ -294,7 +294,7 @@ Déroulé :
 
 1. Validation de `PGN-2026-0021` (témoin).
 2. `pg_dump` de la base et arrêt du stockage.
-3. Archive Borg chiffrée `pignada-1` (74 fichiers, environ 249 ko avant compression).
+3. Archive Borg chiffrée `pignada-1` (96 fichiers, environ 219 ko avant compression).
 4. Validation de `PGN-2026-0027`, après la sauvegarde.
 5. Perte totale (`simuler-perte.sh`) : volumes supprimés.
 6. Restauration du volume du stockage avec `borg extract`, puis de la base avec `pg_restore`.
